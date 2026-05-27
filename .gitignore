@@ -1,0 +1,40 @@
+# Claude Code 个人覆盖文件（本地生效，不提交）
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Go
+/dist/
+/bin/
+/tmp/
+*.exe
+*.test
+*.prof
+coverage.out
+coverage.html
+vendor/
+
+# Frontend
+/web/node_modules/
+/web/dist/
+/web/.vite/
+*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# 本地数据库
+*.db
+*.sqlite
+*.sqlite3

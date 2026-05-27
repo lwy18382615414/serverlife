@@ -1,0 +1,610 @@
+{
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "session token",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "cookieAuth": {
+        "in": "cookie",
+        "name": "serverlite_session",
+        "type": "apiKey"
+      },
+      "csrfToken": {
+        "description": "使用 cookie 认证的写请求需要提供。",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "ServerLite 无状态 SSH 登录网关 API。",
+    "title": "ServerLite API",
+    "version": "dev"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/v1/audit/events": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_audit_events",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "400": {
+            "description": "400 INVALID_ARGUMENT"
+          },
+          "401": {
+            "description": "401 UNAUTHENTICATED"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "按时间倒序返回审计事件。",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/auth/local-status": {
+      "get": {
+        "description": "认证：无需认证",
+        "operationId": "get_auth_local_status",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "summary": "查询本地管理模式是否启用（SERVERLITE_ADMIN_PASSWORD 是否已配置）。",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "description": "认证：无需认证\n\n远程模式字段：host / port / username / auth_type(password|private_key) / credential / passphrase。\n\n本地模式字段：is_local=true / gateway_password。\n\n首次连接远程主机返回 409 + host_key_challenge，前端确认指纹后须二次提交 trust_fingerprint。\n\n响应不返回 session token；后端写 `serverlite_session`（HttpOnly）与 `serverlite_csrf` 两个 Cookie。",
+        "operationId": "post_auth_login",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "400": {
+            "description": "400 INVALID_JSON / INVALID_ARGUMENT / INVALID_CREDENTIAL"
+          },
+          "401": {
+            "description": "401 INVALID_CREDENTIALS / HOST_KEY_MISMATCH"
+          },
+          "403": {
+            "description": "403 LOCAL_MODE_DISABLED"
+          },
+          "409": {
+            "description": "409 HOST_KEY_CHALLENGE（首次连接 TOFU）"
+          },
+          "429": {
+            "description": "429 RATE_LIMITED"
+          },
+          "500": {
+            "description": "500 LOGIN_FAILED"
+          }
+        },
+        "summary": "使用 SSH 凭证或本地网关密码登录。",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "description": "认证：需要登录",
+        "operationId": "post_auth_logout",
+        "parameters": [
+          {
+            "description": "使用 cookie 认证时必填；Bearer token 认证可省略。",
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "401": {
+            "description": "401 UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "403 CSRF_REQUIRED"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "撤销当前会话并关闭底层 SSH 连接。",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_auth_me",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "401": {
+            "description": "401 UNAUTHENTICATED"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回当前会话主机信息与过期时间。",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/docker/containers": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_docker_containers",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "403": {
+            "description": "403 DOCKER_PERMISSION_DENIED"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回 Docker 容器概要列表（远程会话通过 SSH 拨号到远端 docker.sock）。",
+        "tags": [
+          "docker"
+        ]
+      }
+    },
+    "/api/v1/docker/containers/{id}": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_docker_containers_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回指定 Docker 容器的详细信息。",
+        "tags": [
+          "docker"
+        ]
+      }
+    },
+    "/api/v1/docker/containers/{id}/logs": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_docker_containers_id_logs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回指定 Docker 容器的最新日志。",
+        "tags": [
+          "docker"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "认证：无需认证",
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "500": {
+            "description": "500 INTERNAL_ERROR"
+          }
+        },
+        "summary": "健康检查，确认服务进程存活。",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/hosts": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_hosts",
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "401": {
+            "description": "401 UNAUTHENTICATED"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回主机簿条目列表（仅非敏感字段，不含密码或私钥）。",
+        "tags": [
+          "hosts"
+        ]
+      },
+      "post": {
+        "description": "认证：需要登录",
+        "operationId": "post_hosts",
+        "parameters": [
+          {
+            "description": "使用 cookie 认证时必填；Bearer token 认证可省略。",
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功"
+          },
+          "400": {
+            "description": "400 INVALID_ARGUMENT"
+          },
+          "401": {
+            "description": "401 UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "403 CSRF_REQUIRED"
+          },
+          "409": {
+            "description": "409 HOST_ALREADY_EXISTS"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "新增一条主机簿条目。",
+        "tags": [
+          "hosts"
+        ]
+      }
+    },
+    "/api/v1/hosts/{id}": {
+      "delete": {
+        "description": "认证：需要登录",
+        "operationId": "delete_hosts_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "使用 cookie 认证时必填；Bearer token 认证可省略。",
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功"
+          },
+          "401": {
+            "description": "401 UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "403 CSRF_REQUIRED"
+          },
+          "404": {
+            "description": "404 HOST_NOT_FOUND"
+          },
+          "412": {
+            "description": "412 CONFIRM_REQUIRED"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "删除主机簿条目，需要 ?confirm={id} 查询参数。",
+        "tags": [
+          "hosts"
+        ]
+      },
+      "patch": {
+        "description": "认证：需要登录",
+        "operationId": "patch_hosts_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "使用 cookie 认证时必填；Bearer token 认证可省略。",
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "400": {
+            "description": "400 INVALID_ARGUMENT"
+          },
+          "401": {
+            "description": "401 UNAUTHENTICATED"
+          },
+          "403": {
+            "description": "403 CSRF_REQUIRED"
+          },
+          "404": {
+            "description": "404 HOST_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfToken": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "修改主机簿条目的 name 或 remark。",
+        "tags": [
+          "hosts"
+        ]
+      }
+    },
+    "/api/v1/nginx/sites": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_nginx_sites",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回 Nginx 虚拟主机站点概要列表。",
+        "tags": [
+          "nginx"
+        ]
+      }
+    },
+    "/api/v1/nginx/sites/{filename}/config": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_nginx_sites_filename_config",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回指定 Nginx 站点配置文件内容。",
+        "tags": [
+          "nginx"
+        ]
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "description": "认证：无需认证",
+        "operationId": "get_openapi.json",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "summary": "返回 OpenAPI 3.0 JSON 文档。",
+        "tags": [
+          "openapi.json"
+        ]
+      }
+    },
+    "/api/v1/services": {
+      "get": {
+        "description": "认证：需要登录\n\nDual Mode：远程会话通过 SSH 在远端执行 `systemctl`；本地会话使用本地 systemctl。",
+        "operationId": "get_services",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回 systemd service 单元概要列表。",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/api/v1/services/{name}": {
+      "get": {
+        "description": "认证：需要登录",
+        "operationId": "get_services_name",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "返回 systemd 单元详情。",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/api/v1/swagger": {
+      "get": {
+        "description": "认证：无需认证",
+        "operationId": "get_swagger",
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        },
+        "summary": "打开 Swagger UI 交互式接口文档。",
+        "tags": [
+          "swagger"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ]
+}
